@@ -1,26 +1,69 @@
-# Yazio per Claude, nel cloud
+# yazio-mcp-cloud
 
-Fa girare il server non ufficiale [yazio-mcp-server](https://github.com/yazio-community/yazio-mcp-server) su Railway, con davanti un proxy che:
-- accetta solo richieste su un indirizzo segreto;
-- aggiunge da solo le credenziali Yazio, così claude.ai può collegarsi senza intestazioni speciali.
+A remote deployment of the unofficial YAZIO MCP server on Railway, so that a YAZIO food diary can be used from Claude on the web, desktop and mobile as a custom connector.
 
-## 1. Crea il servizio su Railway
-1. Vai su railway.com e accedi con GitHub.
-2. New Project → Deploy from GitHub repo → scegli questo repository.
-3. Nella scheda **Variables** aggiungi:
-   - `YAZIO_USERNAME` = la tua email Yazio
-   - `YAZIO_PASSWORD` = la tua password Yazio
-   - `SECRET_PATH` = una stringa casuale lunga (almeno 32 caratteri, solo lettere e numeri). Su Railway puoi scrivere `${{secret(40, "abcdefghijklmnopqrstuvwxyz0123456789")}}` e la genera lui.
-4. Settings → Networking → **Generate Domain**. Otterrai un indirizzo come `qualcosa.up.railway.app`.
+## Based on yazio-mcp-server
 
-## 2. Aggiungi il connettore su Claude
-1. Su claude.ai (dal browser): Impostazioni → Connettori → Aggiungi connettore personalizzato.
-2. URL: `https://qualcosa.up.railway.app/<SECRET_PATH>/mcp`
-3. Lascia vuoti i campi OAuth e salva.
+This repository is a thin hosting wrapper around **[yazio-mcp-server](https://github.com/yazio-community/yazio-mcp-server)** by the **yazio-community** organization, licensed under the MIT License.
 
-Da lì il connettore funziona anche nell'app del telefono.
+- All of the YAZIO logic and every tool come from that project.
+- For what the tools do and how the server works, see the original README.
 
-## Sicurezza
-- Chiunque conosca l'URL completo può leggere e scrivere nel tuo diario Yazio: trattalo come una password e non condividerlo.
-- Se pensi che sia trapelato, cambia `SECRET_PATH` su Railway e aggiorna l'URL del connettore.
-- Il server usa un'API non ufficiale di Yazio e può smettere di funzionare in qualsiasi momento.
+To run the server on your own computer, use the original project. This repository only adds what is needed to host it and connect it to claude.ai. It is an independent wrapper, not affiliated with or endorsed by the original authors or by YAZIO.
+
+## What this repository adds
+
+A small proxy in front of yazio-mcp-server that:
+
+- accepts requests only on a secret path;
+- adds your YAZIO credentials to each request, so claude.ai can connect without custom headers.
+
+## Differences from the original
+
+| | Original | This deployment |
+|---|---|---|
+| Where it runs | Your computer | A service you host on Railway |
+| YAZIO login | Sent by the client with each request, as HTTP headers | Stored as Railway variables and added by the proxy |
+| Access control | Your YAZIO login | Secret path in the URL |
+
+## Endpoint
+
+`https://<host>/<SECRET_PATH>/mcp` is the MCP endpoint.
+
+## Configuration
+
+| Variable | Required | Description |
+|---|---|---|
+| `YAZIO_USERNAME` | yes | Your YAZIO email. |
+| `YAZIO_PASSWORD` | yes | Your YAZIO password. |
+| `SECRET_PATH` | yes | Random string of at least 32 characters, letters and digits only. |
+
+On Railway you can let the platform generate the secret by setting the value to:
+
+```
+${{secret(40, "abcdefghijklmnopqrstuvwxyz0123456789")}}
+```
+
+## Deploy on Railway
+
+1. Go to railway.com and sign in with GitHub.
+2. Choose New Project, then Deploy from GitHub repo, and pick this repository.
+3. In the **Variables** tab, add `YAZIO_USERNAME`, `YAZIO_PASSWORD` and `SECRET_PATH`.
+4. In Settings > Networking, click **Generate Domain**. You get an address like `something.up.railway.app`.
+
+## Add to Claude
+
+In Claude on the web, open **Customize > Connectors**, add a custom connector with the URL `https://<your-domain>/<SECRET_PATH>/mcp`, and choose **No sign-in** as the sign-in method.
+
+After that the connector also works in the mobile app.
+
+## Security
+
+- The secret path is the only access control. Anyone who knows the full URL can read and write your YAZIO diary, so treat it as a password and never share or commit it.
+- If you think it has leaked, change `SECRET_PATH` on Railway and add the connector again with the new URL.
+- Your YAZIO email and password are stored as Railway variables. Never put them in the repository.
+- yazio-mcp-server uses a private YAZIO API that can change or stop working without notice.
+
+## License
+
+yazio-mcp-server is MIT licensed; see the original repository for its license text.
